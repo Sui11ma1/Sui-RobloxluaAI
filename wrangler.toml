@@ -1,0 +1,8 @@
+name = "sui-lua-ai"
+main = "api/generate.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+OPENAI_BASE_URL = "https://api.openai.com/v1"
+FAST_MODEL = "gpt-4o-mini"
+QUALITY_MODEL = "gpt-4o"

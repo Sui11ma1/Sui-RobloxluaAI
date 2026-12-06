@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sui lua AI - Roblox Script AI Chat</title>
+<link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand">Sui lua <b>AI</b></div>
+    <button id="new">+ New chat</button>
+    <div id="convs" class="convs"></div>
+    <div class="sidefoot">Roblox script AI / executor lua</div>
+  </aside>
+  <main id="main">
+    <div id="scroll"></div>
+    <div id="composer">
+      <textarea id="inp" rows="2" placeholder="Ask for a Roblox Lua executor script... (Enter to send, Shift+Enter for newline)"></textarea>
+      <select id="model">
+        <option value="Sui AI 1.1">Sui AI 1.1</option>
+        <option value="Sui lua AI 1.2">Sui lua AI 1.2</option>
+      </select>
+      <button id="send">Send</button>
+    </div>
+    <div id="stats" class="stats"></div>
+  </main>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>

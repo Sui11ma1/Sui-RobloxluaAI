@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sui lua AI - Roblox executor Lua AI</title>
+<style>
+  :root { --bg:#0d0f14; --panel:#151923; --line:#232a3a; --txt:#e8eaf2; --mut:#9aa3b8; --acc:#8b5cf6; --ok:#34d399; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:880px; margin:0 auto; padding:32px 20px 80px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:26px; }
+  h1 { font-size:30px; margin:0 0 6px; letter-spacing:.5px; }
+  h1 span { color:var(--acc); }
+  .sub { color:var(--mut); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  textarea, input[type=text] { width:100%; background:#0a0c11; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:12px; font:13px/1.5 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace; resize:vertical; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:12px 18px; font-weight:700; cursor:pointer; }
+  button:hover { filter:brightness(1.12); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip { background:#0a0c11; border:1px solid var(--line); color:var(--txt); border-radius:999px; padding:6px 12px; font:12px/1 ui-monospace,monospace; cursor:pointer; }
+  .chip:hover, .chip.on { border-color:var(--acc); color:#fff; background:#1a1530; }
+  pre { background:#0a0c11; border:1px solid var(--line); border-radius:8px; padding:14px; overflow:auto; font:12.5px/1.6 ui-monospace,monospace; white-space:pre; }
+  .out { display:none; margin-top:16px; }
+  .out.show { display:block; }
+  .meta { color:var(--mut); font-size:12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sui <span>lua</span> AI</h1>
+    <div class="sub">the AI that writes Roblox Lua executor scripts. content: SUI_LUA_AI.lua</div>
+  </header>
+
+  <div class="panel">
+    <textarea id="task" rows="3" placeholder="write me an aimbot that locks onto the closest player and smooths the turn"></textarea>
+    <div class="chips" id="chips"></div>
+    <div style="margin-top:14px">
+      <button id="go">Generate</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <pre id="out"></pre>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0">How to use</h2>
+    <pre id="how">loadstring(readfile("Sui lua AI/SUI_LUA_AI.lua"))()
+
+local out = SUI.Ai("write me a silent aim module that redirects shots")
+print(out.code)
+print("valid:", out.valid, out.validateError)</pre>
+  </div>
+</div>
+
+<script>
+const RECIPES = {
+  aimbot: [
+    "local SUI_AIMBOT = {",
+    "\tenabled = false,",
+    "\ttarget = nil,",
+    "\tfov = 70,",
+    "\tsmooth = 0.12,",
+    "}",
+    "function SUI_AIMBOT:LookAt(part)",
+    "\tlocal cam = game:GetService(\"Workspace\").CurrentCamera",
+    "\tif not cam then",
+    "\t\treturn",
+    "\tend",
+    "\tcam.CFrame = CFrame.lookAt(cam.CFrame.Position, part.Position)",
+    "end",
+    "function SUI_AIMBOT:Update(dt)",
+    "\tif not self.enabled or not self.target then",
+    "\t\treturn",
+    "\tend",
+    "\tself:LookAt(self.target.Position)",
+    "end",
+    "function SUI_AIMBOT:Shutdown() end",
+    "return SUI_AIMBOT",
+    ""
+  ].join("\n"),
+  silent: [
+    "local SUI_SILENT = {",
+    "\tenabled = false,",
+    "}",
+    "function SUI_SILENT:FireAt(targetPosition, origin, payload)",
+    "\tlocal ok = pcall(function()",
+    "\t\tlocal re = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Remotes\"):WaitForChild(\"Shots\")",
+    "\t\tre:FireServer(targetPosition, origin, payload)",
+    "\tend)",
+    "\treturn ok",
+    "end",
+    "function SUI_SILENT:Update(dt) end",
+    "function SUI_SILENT:Shutdown() end",
+    "return SUI_SILENT",
+    ""
+  ].join("\n"),
+  trigger: [
+    "local SUI_TRIGGER = { enabled = true }",
+    "function SUI_TRIGGER:Update(dt)",
+    "\tif not self.enabled then",
+    "\t\treturn",
+    "\tend",
+    "end",
+    "function SUI_TRIGGER:Shutdown() end",
+    "return SUI_TRIGGER",
+    ""
+  ].join("\n"),
+  esp: [
+    "local SUI_ESP = { enabled = false }",
+    "function SUI_ESP:Update(dt) end",
+    "function SUI_ESP:Render() end",
+    "function SUI_ESP:Shutdown() end",
+    "return SUI_ESP",
+    ""
+  ].join("\n"),
+  menu: [
+    "local SUI_MENU = {}",
+    "function SUI_MENU:Build(gui) end",
+    "function SUI_MENU:RegisterToggle(name, key, cb) end",
+    "function SUI_MENU:Open() end",
+    "function SUI_MENU:Close() end",
+    "function SUI_MENU:Shutdown() end",
+    "return SUI_MENU",
+    ""
+  ].join("\n"),
+  movement: [
+    "local SUI_MOVE = { enabled = false }",
+    "function SUI_MOVE:Apply(dt)",
+    "\tif not self.enabled then",
+    "\t\treturn",
+    "\tend",
+    "end",
+    "function SUI_MOVE:Update(dt) end",
+    "function SUI_MOVE:Shutdown() end",
+    "return SUI_MOVE",
+    ""
+  ].join("\n"),
+  fx: [
+    "local SUI_FX = { enabled = false }",
+    "function SUI_FX:Spawn(pos) end",
+    "function SUI_FX:Update(dt) end",
+    "function SUI_FX:Shutdown() end",
+    "return SUI_FX",
+    ""
+  ].join("\n"),
+  remote: [
+    "local SUI_REMOTE = { enabled = false }",
+    "local re = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Remotes\"):WaitForChild(\"Shots\")",
+    "function SUI_REMOTE:Fire(target, origin, data) end",
+    "function SUI_REMOTE:Update(dt) end",
+    "function SUI_REMOTE:Shutdown() end",
+    "return SUI_REMOTE",
+    ""
+  ].join("\n"),
+  save: [
+    "local SUI_SAVE = { enabled = false, path = \"sui_ai_config.json\" }",
+    "function SUI_SAVE:Save(data) end",
+    "function SUI_SAVE:Load() end",
+    "function SUI_SAVE:Update(dt) end",
+    "function SUI_SAVE:Shutdown() end",
+    "return SUI_SAVE",
+    ""
+  ].join("\n"),
+  input: [
+    "local SUI_INPUT = { enabled = false, key = \"MouseButton2\" }",
+    "function SUI_INPUT:Connect(input) end",
+    "function SUI_INPUT:Update(dt) end",
+    "function SUI_INPUT:Shutdown() end",
+    "return SUI_INPUT",
+    ""
+  ].join("\n")
+};
+
+const KEYS = Object.keys(RECIPES);
+
+document.getElementById("chips").innerHTML = KEYS.map(k => '<button class="chip" data-k="'+k+'">'+k.toUpperCase()+'</button>').join(" ");
+
+let last = null;
+document.getElementById("go").onclick = () => {
+  const task = document.getElementById("task").value.trim();
+  const t = task.toLowerCase();
+  let kind = null;
+  for (const k of KEYS) { if (t.includes(k)) { kind = k; break; } }
+  if (!kind) { kind = "module"; }
+  last = { task, kind, code: RECIPES[kind], gen: 1 };
+  document.getElementById("out").classList.add("show");
+  document.getElementById("out").textContent = last.code;
+  document.getElementById("meta").textContent = "kind: " + last.kind + " - generated by Sui lua AI (recipe)";
+};
+
+document.querySelectorAll(".chip").forEach(el => {
+  el.addEventListener("click", () => {
+    const k = el.getAttribute("data-k");
+    const cur = document.getElementById("task").value;
+    document.getElementById("task").value = (cur ? cur + " " : "") + k;
+  });
+});
+</script>
+</body>
+</html>
